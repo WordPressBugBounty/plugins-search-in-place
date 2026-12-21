@@ -104,6 +104,26 @@ class CodePeopleSearchInPlace {
 	} // End init
 
 	/*
+		Encodes the square brackets of a text so it can never be parsed as a shortcode.
+
+		WordPress runs do_shortcode() over the_content after do_blocks() (priority 11 vs 9), and
+		do_shortcodes_in_html_tags() executes the shortcodes found inside the attributes of the HTML
+		tags. A search term like [shortcode attr=value] printed in the search form would run that
+		shortcode with attacker controlled attributes, so the brackets are encoded as HTML entities:
+		the visitor still reads the original text (the browser decodes the entities), but the markup
+		can never be a shortcode.
+
+		The entities are written in their padded form (&#091; and &#093;) on purpose: WordPress
+		restores the square brackets it encoded itself (do_shortcode() ends with
+		unescape_invalid_shortcodes(), which turns "&#91;" back into "["), and the padded form is
+		the one that survives that restore, the same way core does it in
+		do_shortcodes_in_html_tags().
+	*/
+	private function _escape_shortcode_brackets( $text ) {
+		return str_replace( array( '[', ']' ), array( '&#091;', '&#093;' ), (string) $text );
+	} // End _escape_shortcode_brackets
+
+	/*
 		Returns the get search form
 	*/
 	public function get_search_form( $atts = array() ) {
@@ -197,6 +217,11 @@ class CodePeopleSearchInPlace {
 		}
 
 		$search = preg_replace( '/<\/form>/i', '<input type="hidden" name="search_in_place_form" value="1"></form>', $search );
+
+		// The form is returned inside the content (shortcode, block, Elementor and SiteOrigin widgets)
+		// and WordPress executes any shortcode found in it, so the brackets of the whole markup are
+		// encoded here: the search term, the placeholder and the sections selector.
+		$search = $this->_escape_shortcode_brackets( $search );
 
 		$search = '<div class="search-in-place-box-container ' . ( ! $in_current_page || $_check_atts( $atts, 'display_button' ) ? '' : ' hide-search-button ' ) . ( ! get_option( 'search_in_place_initial_search_box_design', 0 ) ? ' search-in-place-box-container-custom-design ' : '' ) . ' ">' . apply_filters( 'search-in-page-form', $search ) . '</div>';
 		return str_replace( array( 're-ajax-search' ), '', $search );

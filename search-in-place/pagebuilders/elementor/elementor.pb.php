@@ -113,34 +113,35 @@ class Elementor_SearchInPlace_Widget extends Widget_Base {
 		$this->end_controls_section();
 	} // End register_controls
 
-	private function _get_shortcode() {
-		 $attrs   = '';
+	private function _get_atts() {
 		$settings = $this->get_settings_for_display();
 
-		$attrs .= ' placeholder="' . ( isset( $settings['placeholder'] ) ? esc_attr( $settings['placeholder'] ) : '' ) . '"';
-		if ( 'yes' == $settings['search_in_page'] ) {
-			$attrs .= ' in_current_page="1"';
-		}
-		if ( 'yes' == $settings['autocomplete'] ) {
-			$attrs .= ' autocomplete="1"';
-		}
-		if ( 'yes' == $settings['disable_enter_key'] ) {
-			$attrs .= ' disable_enter_key="1"';
-		}
-		if ( 'yes' == $settings['no_popup'] ) {
-			$attrs .= ' no_popup="1"';
-		}
-		if ( 'yes' == $settings['exclude_hidden'] ) {
-			$attrs .= ' exclude_hidden_terms="1"';
-		}
-		if ( 'yes' == $settings['display_button'] ) {
-			$attrs .= ' display_button="1"';
-		}
+		return array(
+			'placeholder'          => isset( $settings['placeholder'] ) ? $settings['placeholder'] : '',
+			'in_current_page'      => ( 'yes' == $settings['search_in_page'] ) ? 1 : 0,
+			'autocomplete'         => ( 'yes' == $settings['autocomplete'] ) ? 1 : 0,
+			'disable_enter_key'    => ( 'yes' == $settings['disable_enter_key'] ) ? 1 : 0,
+			'no_popup'             => ( 'yes' == $settings['no_popup'] ) ? 1 : 0,
+			'exclude_hidden_terms' => ( 'yes' == $settings['exclude_hidden'] ) ? 1 : 0,
+			'display_button'       => ( 'yes' == $settings['display_button'] ) ? 1 : 0,
+			'search_in_sections'   => ( isset( $settings['search_in_sections'] ) && ! empty( $settings['search_in_sections'] ) ) ? $settings['search_in_sections'] : '',
+		);
+	} // End _get_atts
 
-        if ( isset( $settings['search_in_sections'] ) && ! empty( $settings['search_in_sections'] ) ) {
-            $attrs .= ' search_in_sections="' . esc_attr( $settings['search_in_sections'] ) . '"';
-        }
-        return '[search-in-place-form' . $attrs . ']';
+	/*
+		Shortcode representation of the settings, used for the plain text preview of the editor.
+		The rendered form is built calling the plugin method directly (see render()).
+	*/
+	private function _get_shortcode() {
+		$atts  = $this->_get_atts();
+		$parts = ' placeholder="' . esc_attr( $atts['placeholder'] ) . '"';
+		foreach ( $atts as $name => $value ) {
+			if ( 'placeholder' === $name || '' === $value || 0 === $value || null === $value ) {
+				continue;
+			}
+			$parts .= ' ' . $name . '="' . esc_attr( $value ) . '"';
+		}
+		return '[search-in-place-form' . $parts . ']';
 	} // End _get_shortcode
 
 	public function has_widget_inner_wrapper(): bool {
@@ -148,7 +149,15 @@ class Elementor_SearchInPlace_Widget extends Widget_Base {
 	}
 
 	protected function render() {
-		print do_shortcode( shortcode_unautop( $this->_get_shortcode() ) );
+		global $codepeople_search_in_place_advanced_obj;
+
+		/*
+			The form is rendered calling the plugin method directly. The widget used to build a
+			"[search-in-place-form ...]" string and pass it to do_shortcode(): a "]" inside an
+			attribute value breaks the shortcode parser, the rest of the string leaks into the
+			content as plain text and any shortcode in it is executed by WordPress.
+		*/
+		print $codepeople_search_in_place_advanced_obj->get_search_form( $this->_get_atts() );
 	} // End render
 
 	public function render_plain_content() {

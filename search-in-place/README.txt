@@ -3,8 +3,8 @@ Contributors: codepeople
 Donate link: https://searchinplace.dwbooster.com
 Tags: search,ajax search,live search,wordpress search,in page search
 Requires at least: 3.0.5
-Tested up to: 7.1
-Stable tag: 1.5.8
+Tested up to: 7.2
+Stable tag: 1.5.9
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,12 @@ A: Go to the settings page of the plugin, and enter the IDs of pages or posts th
 4.	Search in Place's Setup page.
 
 == Changelog ==
+
+= 1.5.9 =
+
+* Improves the plugin's security. Thanks to Kang MinSeok (AhnLab) and Patchstack team.
+* Improves the Gutenberg block and the Elementor widget.
+* Fixes an issue in the SiteOrigin widget, where the search box options were being ignored.
 
 = 1.5.8 =
 

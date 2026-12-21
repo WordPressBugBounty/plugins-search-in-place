@@ -94,21 +94,37 @@ if ( ! class_exists( 'CPSP_PAGEBUILDERS' ) ) {
 		} // End gutenberg_editor
 
 		public function render_gutenberg_block( $attributes ) {
-			 $shortcode = '[search-in-place-form' .
-			( isset( $attributes['placeholder'] ) ? ' placeholder="' . esc_attr( $attributes['placeholder'] ) . '"' : '' ) .
-			' in_current_page="' . ( isset( $attributes['search_in_page'] ) && @intval( $attributes['search_in_page'] ) ? 1 : 0 ) . '"' .
-			' autocomplete="' . ( isset( $attributes['autocomplete'] ) && @intval( $attributes['autocomplete'] ) ? 1 : 0 ) . '"' .
-			' disable_enter_key="' . ( isset( $attributes['disable_enter_key'] ) && @intval( $attributes['disable_enter_key'] ) ? 1 : 0 ) . '"' .
-			' no_popup="' . ( isset( $attributes['no_popup'] ) && @intval( $attributes['no_popup'] ) ? 1 : 0 ) . '"' .
-			' exclude_hidden_terms="' . ( isset( $attributes['exclude_hidden'] ) && @intval( $attributes['exclude_hidden'] ) ? 1 : 0 ) . '"' .
-			' display_button="' . ( isset( $attributes['display_button'] ) && @intval( $attributes['display_button'] ) ? 1 : 0 ) . '"'.
-            ( isset( $attributes['search_in_sections'] ) && ! empty( $attributes['search_in_sections'] ) ? ' search_in_sections="' . esc_attr( $attributes['search_in_sections'] ) . '"' : '' ) .
-            ']';
-            if ( isset($_REQUEST['context']) && $_REQUEST['context'] === 'edit' ) {
-			    return preg_replace( '/<input /i', '<input disabled readonly ', do_shortcode( $shortcode ) );
-            } else {
-			    return do_shortcode( $shortcode );
-            }
+			global $codepeople_search_in_place_obj;
+
+			$atts = array(
+				'placeholder'          => isset( $attributes['placeholder'] ) ? $attributes['placeholder'] : '',
+				'in_current_page'      => ( isset( $attributes['search_in_page'] ) && intval( $attributes['search_in_page'] ) ) ? 1 : 0,
+				'autocomplete'         => ( isset( $attributes['autocomplete'] ) && intval( $attributes['autocomplete'] ) ) ? 1 : 0,
+				'disable_enter_key'    => ( isset( $attributes['disable_enter_key'] ) && intval( $attributes['disable_enter_key'] ) ) ? 1 : 0,
+				'no_popup'             => ( isset( $attributes['no_popup'] ) && intval( $attributes['no_popup'] ) ) ? 1 : 0,
+				'exclude_hidden_terms' => ( isset( $attributes['exclude_hidden'] ) && intval( $attributes['exclude_hidden'] ) ) ? 1 : 0,
+				'display_button'       => ( isset( $attributes['display_button'] ) && intval( $attributes['display_button'] ) ) ? 1 : 0,
+				'search_in_sections'   => ( isset( $attributes['search_in_sections'] ) && ! empty( $attributes['search_in_sections'] ) ) ? $attributes['search_in_sections'] : '',
+			);
+
+			/*
+				The form is rendered calling the plugin method directly. The integrations used to build
+				a "[search-in-place-form ...]" string and pass it to do_shortcode(): a "]" inside an
+				attribute value breaks the shortcode parser, the rest of the string leaks into the
+				content as plain text and any shortcode in it is executed by WordPress.
+			*/
+			$output = $codepeople_search_in_place_obj->get_search_form( $atts );
+
+			if ( isset($_REQUEST['context']) && $_REQUEST['context'] === 'edit' ) {
+				$output = preg_replace( '/<input /i', '<input disabled readonly ', $output );
+			}
+
+			// The block output is inserted into the content, and WordPress runs do_shortcode() on it
+			// afterwards (priority 11, after do_blocks() at priority 9). do_shortcodes_in_html_tags()
+			// executes the shortcodes found inside the HTML tags, so the square brackets are encoded
+			// to make sure that the returned markup can never be parsed as a shortcode. The entities
+			// are padded (&#091; and &#093;) so that do_shortcode() does not restore the brackets.
+			return str_replace( array( '[', ']' ), array( '&#091;', '&#093;' ), $output );
 		} // End render_gutenberg_block
 		/**************************** ELEMENTOR ****************************/
 
