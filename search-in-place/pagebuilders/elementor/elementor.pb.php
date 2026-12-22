@@ -149,7 +149,7 @@ class Elementor_SearchInPlace_Widget extends Widget_Base {
 	}
 
 	protected function render() {
-		global $codepeople_search_in_place_advanced_obj;
+		global $codepeople_search_in_place_obj;
 
 		/*
 			The form is rendered calling the plugin method directly. The widget used to build a
@@ -157,7 +157,7 @@ class Elementor_SearchInPlace_Widget extends Widget_Base {
 			attribute value breaks the shortcode parser, the rest of the string leaks into the
 			content as plain text and any shortcode in it is executed by WordPress.
 		*/
-		print $codepeople_search_in_place_advanced_obj->get_search_form( $this->_get_atts() );
+		print $codepeople_search_in_place_obj->get_search_form( $this->_get_atts() );
 	} // End render
 
 	public function render_plain_content() {
